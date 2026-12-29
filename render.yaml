@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dounia-alomran
+    runtime: static
+    staticPublishPath: ./site
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
