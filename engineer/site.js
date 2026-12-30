@@ -21,16 +21,17 @@
   const downloads = { save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } };
   const ERR = { 'auth/network-request-failed': 'تعذّر الاتصال. تحقق من الإنترنت.', 'auth/email-already-in-use': 'هذا البريد له حساب. ارجع واختر «عندي حساب».', 'auth/weak-password': 'كلمة السر ضعيفة.', 'auth/invalid-email': 'البريد غير صحيح.', 'auth/operation-not-allowed': 'إنشاء الحسابات متوقف الآن. اتصل بصاحب الموقع.', 'auth/admin-restricted-operation': 'إنشاء الحسابات متوقف الآن. اتصل بصاحب الموقع.', 'auth/too-many-requests': 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.' };
   window.claude = { use: async n => { const u = await signedIn; return !ready ? null : n === 'db' ? db : n === 'user' ? { canEdit: async () => !!u && owner } : n === 'downloads' ? downloads : null; } };
+  const kept = () => { try { return localStorage.getItem('role') === 'acc' ? 'acc' : 'eng'; } catch { return 'eng'; } };
   window.SITE = {
     eng: !!c.engineers, other: c.other || '', signOut: () => auth.signOut().then(() => location.reload()),
-    join: (name = auth.currentUser.displayName || auth.currentUser.email, phone = '') => done(fs.doc('members/' + auth.currentUser.uid).set({ name, phone, email: auth.currentUser.email, ok: false, projs: [], at: Date.now() })),
-    signUp: async (name, phone, m, p) => { try { await auth.createUserWithEmailAndPassword(m, p); await auth.currentUser.updateProfile({ displayName: name }).catch(() => {}); } catch (e) { return ERR[e.code] || 'لم يُنشأ الحساب. تحقق من البريد وكلمة السر.'; } await SITE.join(name, phone).catch(() => {}); return ''; },   // a failed join is repeated when the page opens
+    join: (name = auth.currentUser.displayName || auth.currentUser.email, phone = '', role = kept()) => done(fs.doc('members/' + auth.currentUser.uid).set({ name, phone, role, email: auth.currentUser.email, ok: false, projs: [], at: Date.now() })),
+    signUp: async (name, phone, m, p, role) => { try { localStorage.setItem('role', role); } catch {} try { await auth.createUserWithEmailAndPassword(m, p); await auth.currentUser.updateProfile({ displayName: name }).catch(() => {}); } catch (e) { return ERR[e.code] || 'لم يُنشأ الحساب. تحقق من البريد وكلمة السر.'; } await SITE.join(name, phone, role).catch(() => {}); return ''; },   // a failed join is repeated when the page opens
     signIn: (m, p) => auth.signInWithEmailAndPassword(m, p).then(() => '', e => ERR[e.code] || 'البريد أو كلمة السر غير صحيحة.') };
 
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i);
     if (!ready) { $('signin').innerHTML = '<h2>الموقع لم يُربط بعد</h2><p>افتح الملف config.js وضع فيه معلومات مشروعك من Firebase، ثم ارفع المجلد من جديد.</p>'; return; }
-    $('login').querySelector('p').textContent = SITE.eng ? 'ادخل ببريدك وكلمة سرك لتملأ جدول الورشة.' : 'صاحب الموقع يدخل ببريده الإلكتروني، والمشاهد باسم المستخدم.';
+    $('login').querySelector('p').textContent = SITE.eng ? 'للمهندسين والمحاسب. ادخل ببريدك وكلمة سرك.' : 'صاحب الموقع يدخل ببريده الإلكتروني، والمشاهد باسم المستخدم.';
     $('login').querySelector('label').firstChild.data = SITE.eng ? 'البريد الإلكتروني' : 'اسم المستخدم أو البريد';
     if (SITE.eng) { const h = document.querySelector('header h1'); h.style.direction = 'rtl'; h.textContent = 'ورشات Dounia Alomran'; }
     const forgot = Object.assign(document.createElement('button'), { type: 'button', className: 'link', textContent: 'نسيت كلمة السر' });
