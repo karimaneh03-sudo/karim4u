@@ -326,7 +326,7 @@ const team=p=>(role==='owner'?S.members.filter(m=>m.ok&&!isAcc(m)&&m.projs?.incl
 const stat=x=>`<div class="row">${x.ok?'<span class="soft">معتمد</span>':role==='owner'?`<button data-ok="${esc(x.id)}">اعتماد</button>`:'<span class="soft">ينتظر الاعتماد</span>'}${role==='owner'?`<button class="link" data-edit="log/${esc(x.id)}">تعديل</button>`:''}</div>`;
 // Each sum received opens a purse. Spending belongs to the last sum received before it, and what is left moves into the next one.
 function purses(ins,outs,fund){const o=(a,b)=>a.date.localeCompare(b.date)||(a.at||0)-(b.at||0),a=[...(fund?[{date:'',price:fund,item:'أول مبلغ من المدير'}]:[]),...[...ins].sort(o)];
-  if(!a.length){if(!outs.length)return[];a.push({date:'',price:0,item:''})}
+  if(!a.length){if(!outs.length)return[];a.push({date:'',price:0,item:'صُرف هذا ولم يُسجَّل أي مبلغ مستلم'})}
   const P=a.map(x=>({x,rows:[]}));for(const y of[...outs].sort(o)){let i=P.length-1;while(i>0&&o(P[i].x,y)>0)i--;P[i].rows.push(y)}
   let carry=0;for(const p of P){p.carry=carry;p.total=r2(p.x.price+carry);p.out=sum(p.rows,rowSum);p.left=carry=r2(p.total-p.out)}
   return P}
